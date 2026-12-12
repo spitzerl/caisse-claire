@@ -17,7 +17,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Validate Compose file
         run: docker compose config --quiet
@@ -29,7 +29,6 @@ jobs:
         run: |
           docker run --detach \
             --name caisse-ci \
-            --publish 8080:8080 \
             --read-only \
             --tmpfs /tmp:size=8m \
             --tmpfs /var/cache/nginx:size=16m \
@@ -38,17 +37,22 @@ jobs:
             --security-opt no-new-privileges:true \
             caisse-claire:ci
 
-      - name: Smoke test
+      - name: Wait until healthy
         run: |
+          status="starting"
           for attempt in $(seq 1 30); do
-            if curl --fail --silent --show-error http://127.0.0.1:8080/ >/tmp/caisse.html; then
+            status="$(docker inspect --format '{{.State.Health.Status}}' caisse-ci)"
+            if [ "$status" = "healthy" ]; then
               break
             fi
             sleep 1
           done
+          test "$status" = "healthy"
 
+      - name: Smoke test
+        run: |
+          docker exec caisse-ci wget -qO- http://127.0.0.1:8080/ > /tmp/caisse.html
           grep --quiet "Comptage de caisse" /tmp/caisse.html
-          test "$(docker inspect --format '{{.State.Health.Status}}' caisse-ci)" = "healthy"
 
       - name: Show logs on failure
         if: failure()
