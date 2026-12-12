@@ -1,0 +1,2272 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Comptez votre caisse, gardez 100 € de fond et comparez vos encaissements au ticket de contrôle. Sans compte, sans connexion.">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="theme-color" content="#f4f1e9">
+  <title>Caisse claire — Comptage de caisse</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230c6649'/%3E%3Crect x='14' y='20' width='36' height='26' rx='7' fill='none' stroke='%23fffdf8' stroke-width='3'/%3E%3Cpath d='M14 29h36' stroke='%23fffdf8' stroke-width='3'/%3E%3Ccircle cx='32' cy='37' r='5' fill='none' stroke='%23fffdf8' stroke-width='3'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var saved = JSON.parse(localStorage.getItem('caisse-claire-v1') || '{}');
+        document.documentElement.dataset.theme = saved.theme === 'dark' ? 'dark' : 'light';
+      } catch (error) {}
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f1e9;
+      --surface: #fffdf8;
+      --surface-alt: #f8f5ee;
+      --surface-strong: #efeae0;
+      --ink: #1b221d;
+      --text-2: #35423a;
+      --muted: #626d65;
+      --border: #e3ddd1;
+      --border-strong: #d0c7b7;
+      --accent: #0c6649;
+      --accent-strong: #084b36;
+      --accent-soft: #e8f3ec;
+      --accent-wash: #f3faf6;
+      --amber: #98600d;
+      --amber-strong: #754700;
+      --amber-soft: #fcf0dc;
+      --red: #a84444;
+      --red-soft: #faeaea;
+      --red-border: #eac6c6;
+      --coin-bg: #f5efdf;
+      --coin-border: #dbcdaa;
+      --coin-text: #59481c;
+      --bill-bg: #eef4ef;
+      --bill-border: #c4d5c8;
+      --bill-text: #2d513b;
+      --focus: rgba(12, 102, 73, 0.2);
+      --shadow: 0 1px 2px rgba(27, 34, 29, 0.035);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0f1411;
+      --surface: #171e1a;
+      --surface-alt: #1c2621;
+      --surface-strong: #25322b;
+      --ink: #eef3ef;
+      --text-2: #cbd7cf;
+      --muted: #95a39a;
+      --border: #2c3931;
+      --border-strong: #3c4c42;
+      --accent: #62d4a5;
+      --accent-strong: #88ebc1;
+      --accent-soft: #193b2e;
+      --accent-wash: #16281f;
+      --amber: #f0b568;
+      --amber-strong: #ffcf89;
+      --amber-soft: #3a2c18;
+      --red: #ef8b8b;
+      --red-soft: #3c2020;
+      --red-border: #5b3030;
+      --coin-bg: #2a261b;
+      --coin-border: #574b2d;
+      --coin-text: #e6d09a;
+      --bill-bg: #1d2b23;
+      --bill-border: #3b5746;
+      --bill-text: #bfe2cc;
+      --focus: rgba(98, 212, 165, 0.22);
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      min-width: 320px;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      transition: background-color 160ms ease, color 160ms ease;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+    }
+
+    svg {
+      display: block;
+      flex: none;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: 10px;
+      left: 12px;
+      z-index: 100;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--ink);
+      color: var(--bg);
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      transform: translateY(-160%);
+      transition: transform 140ms ease;
+    }
+
+    .skip-link:focus {
+      transform: translateY(0);
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .header-inner {
+      width: min(1240px, calc(100% - 48px));
+      min-height: 64px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      gap: 10px;
+      color: inherit;
+      text-decoration: none;
+      border-radius: 9px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+      color: #fffdf8;
+      background: var(--accent);
+    }
+
+    .brand-mark svg {
+      width: 19px;
+      height: 19px;
+    }
+
+    .brand-name {
+      font-size: 16px;
+      font-weight: 720;
+      letter-spacing: -0.025em;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .local-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .local-note svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .icon-button {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface);
+      color: var(--text-2);
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .icon-button:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--ink);
+    }
+
+    .icon-button:active {
+      transform: translateY(1px);
+    }
+
+    .icon-button svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    .theme-icon-sun { display: none; }
+    [data-theme="dark"] .theme-icon-sun { display: block; }
+    [data-theme="dark"] .theme-icon-moon { display: none; }
+
+    .page {
+      width: min(1240px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 30px 0 38px;
+    }
+
+    .page-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 32px;
+      margin-bottom: 22px;
+      animation: enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .page-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0 0 8px;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .page-kicker::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.9rem, 2.45vw, 2.35rem);
+      font-weight: 740;
+      line-height: 1.05;
+      letter-spacing: -0.045em;
+    }
+
+    .page-lead {
+      max-width: 650px;
+      margin: 9px 0 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.55;
+    }
+
+    .page-total {
+      flex: none;
+      min-width: 210px;
+      padding-left: 32px;
+      border-left: 1px solid var(--border);
+      text-align: right;
+    }
+
+    .page-total-label {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 550;
+    }
+
+    .page-total strong {
+      display: block;
+      margin: 3px 0 1px;
+      font-size: clamp(1.85rem, 2.7vw, 2.35rem);
+      font-weight: 730;
+      line-height: 1.05;
+      letter-spacing: -0.045em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .page-total small {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.74fr) minmax(0, 0.74fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .panel {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      animation: enter 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .count-panel {
+      animation-delay: 45ms;
+      padding: 20px;
+    }
+
+    .fund-panel {
+      animation-delay: 85ms;
+      padding: 20px;
+    }
+
+    .withdraw-panel {
+      animation-delay: 115ms;
+      padding: 20px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 710;
+      letter-spacing: -0.028em;
+      line-height: 1.2;
+    }
+
+    .panel-head p,
+    .control-intro p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    .count-groups {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 28px;
+      padding-top: 17px;
+    }
+
+    .group-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 5px;
+    }
+
+    .group-head h3 {
+      margin: 0;
+      color: var(--text-2);
+      font-size: 13.5px;
+      font-weight: 650;
+    }
+
+    .group-total {
+      color: var(--muted);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .group-total strong {
+      color: var(--text-2);
+      font-weight: 650;
+    }
+
+    .denom-list {
+      border-top: 1px solid var(--border);
+    }
+
+    .denom-row {
+      display: grid;
+      grid-template-columns: 38px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 9px;
+      min-height: 44px;
+      padding: 4px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .denom-row:last-child {
+      border-bottom: 0;
+    }
+
+    .denom-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      border: 1px solid var(--border-strong);
+      color: var(--text-2);
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .denom-badge.coin {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--coin-bg);
+      border-color: var(--coin-border);
+      color: var(--coin-text);
+    }
+
+    .denom-badge.bill {
+      width: 38px;
+      height: 28px;
+      border-radius: 5px;
+      background: var(--bill-bg);
+      border-color: var(--bill-border);
+      color: var(--bill-text);
+      font-size: 11.5px;
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      justify-self: start;
+      height: 34px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+    }
+
+    .stepper:hover {
+      border-color: var(--border-strong);
+    }
+
+    .stepper:focus-within {
+      border-color: var(--accent);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px var(--focus);
+    }
+
+    .qty-btn {
+      width: 28px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
+    }
+
+    .qty-btn:hover:not(:disabled) {
+      background: var(--surface-strong);
+      color: var(--ink);
+    }
+
+    .qty-btn:disabled {
+      opacity: 0.35;
+    }
+
+    .qty-btn svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    .qty-input {
+      width: 38px;
+      min-width: 0;
+      height: 32px;
+      padding: 0;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 650;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      appearance: textfield;
+      -moz-appearance: textfield;
+    }
+
+    .qty-input::-webkit-outer-spin-button,
+    .qty-input::-webkit-inner-spin-button {
+      margin: 0;
+      -webkit-appearance: none;
+    }
+
+    .qty-input:focus {
+      outline: none;
+    }
+
+    .qty-input::placeholder {
+      color: var(--muted);
+      font-weight: 500;
+      opacity: 0.82;
+    }
+
+    .line-total {
+      color: var(--muted);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .denom-row.has-value .line-total {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .panel-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .reset-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 34px;
+      padding: 0 10px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      transition: background-color 130ms ease, color 130ms ease, opacity 130ms ease;
+    }
+
+    .reset-button:hover:not(:disabled) {
+      background: var(--surface-alt);
+      color: var(--ink);
+    }
+
+    .reset-button:disabled {
+      opacity: 0.4;
+    }
+
+    .reset-button svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    .panel-foot-note {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: right;
+    }
+
+    .result-panel {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .result-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .result-head h2 {
+      font-size: 18px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .withdraw-panel .tag {
+      background: var(--amber-soft);
+      color: var(--amber-strong);
+    }
+
+    .result-note {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .result-amount-line {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .result-amount {
+      color: var(--accent);
+      font-size: clamp(1.9rem, 2.2vw, 2.15rem);
+      font-weight: 730;
+      line-height: 1;
+      letter-spacing: -0.05em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .withdraw-panel .result-amount {
+      color: var(--amber);
+    }
+
+    .result-amount.is-empty {
+      color: var(--muted);
+    }
+
+    .result-goal {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 550;
+    }
+
+    .result-panel .breakdown {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .breakdown {
+      margin-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .breakdown-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+      padding: 4px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .breakdown-row:last-child {
+      border-bottom: 0;
+    }
+
+    .mini-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      border: 1px solid var(--border-strong);
+      color: var(--text-2);
+      font-size: 10.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-badge.coin {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--coin-bg);
+      border-color: var(--coin-border);
+      color: var(--coin-text);
+    }
+
+    .mini-badge.bill {
+      width: 31px;
+      height: 23px;
+      border-radius: 4px;
+      background: var(--bill-bg);
+      border-color: var(--bill-border);
+      color: var(--bill-text);
+    }
+
+    .breakdown-mult {
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 550;
+      white-space: nowrap;
+    }
+
+    .breakdown-value {
+      margin-left: auto;
+      color: var(--text-2);
+      font-size: 13px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .result-empty {
+      flex: 1;
+      min-height: 110px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 14px;
+      padding: 16px 10px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .result-empty.is-warning {
+      color: var(--amber-strong);
+    }
+
+    .result-total {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 550;
+    }
+
+    .result-total strong {
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-panel {
+      display: grid;
+      grid-template-columns: minmax(260px, 0.75fr) minmax(0, 1.75fr);
+      gap: 36px;
+      margin-top: 16px;
+      padding: 22px;
+      animation-delay: 145ms;
+    }
+
+    .control-intro {
+      min-width: 0;
+    }
+
+    .control-intro p {
+      max-width: 330px;
+    }
+
+    .field-label {
+      display: block;
+      margin-top: 17px;
+      color: var(--text-2);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .money-input {
+      position: relative;
+      margin-top: 6px;
+    }
+
+    .money-input input {
+      width: 100%;
+      height: 44px;
+      padding: 0 38px 0 13px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+    }
+
+    .money-input input::placeholder {
+      color: var(--muted);
+      font-weight: 500;
+      opacity: 0.82;
+    }
+
+    .money-input input:hover {
+      border-color: var(--border-strong);
+    }
+
+    .money-input input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px var(--focus);
+    }
+
+    .money-input input.is-invalid {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(168, 68, 68, 0.1);
+    }
+
+    .money-currency {
+      position: absolute;
+      top: 50%;
+      right: 13px;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      pointer-events: none;
+    }
+
+    .field-help {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.4;
+    }
+
+    .control-result {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .control-stats {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-alt);
+      overflow: hidden;
+    }
+
+    .control-stat {
+      min-width: 0;
+      padding: 11px 12px;
+      border-right: 1px solid var(--border);
+    }
+
+    .control-stat:last-child {
+      border-right: 0;
+    }
+
+    .control-stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 550;
+      white-space: nowrap;
+    }
+
+    .control-stat strong {
+      display: block;
+      margin-top: 3px;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .control-stat small {
+      display: block;
+      margin-top: 1px;
+      color: var(--muted);
+      font-size: 11.5px;
+      line-height: 1.25;
+    }
+
+    .control-stat.is-expected {
+      background: var(--surface);
+    }
+
+    .control-stat.is-expected strong {
+      color: var(--text-2);
+    }
+
+    .control-stat.is-diff strong.is-positive { color: var(--amber); }
+    .control-stat.is-diff strong.is-negative { color: var(--red); }
+    .control-stat.is-diff strong.is-zero { color: var(--accent); }
+
+    .calc-status {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .calc-status::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      flex: none;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .calc-status strong {
+      color: var(--text-2);
+      font-weight: 700;
+    }
+
+    .calc-status span {
+      color: var(--muted);
+    }
+
+    .calc-status.ok {
+      background: var(--accent-soft);
+    }
+
+    .calc-status.ok::before {
+      background: var(--accent);
+    }
+
+    .calc-status.ok strong {
+      color: var(--accent-strong);
+    }
+
+    .calc-status.warning {
+      background: var(--amber-soft);
+    }
+
+    .calc-status.warning::before {
+      background: var(--amber);
+    }
+
+    .calc-status.warning strong {
+      color: var(--amber-strong);
+    }
+
+    .calc-status.danger {
+      background: var(--red-soft);
+    }
+
+    .calc-status.danger::before {
+      background: var(--red);
+    }
+
+    .calc-status.danger strong {
+      color: var(--red);
+    }
+
+    .about {
+      margin-top: 24px;
+      padding-top: 17px;
+      border-top: 1px solid var(--border);
+    }
+
+    .about summary {
+      display: inline-flex;
+      align-items: center;
+      min-height: 38px;
+      gap: 7px;
+      color: var(--text-2);
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+      list-style: none;
+      border-radius: 6px;
+    }
+
+    .about summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .about summary:hover {
+      color: var(--ink);
+    }
+
+    .about summary svg {
+      width: 14px;
+      height: 14px;
+      color: var(--accent);
+      transition: transform 140ms ease;
+    }
+
+    .about[open] summary svg {
+      transform: rotate(45deg);
+    }
+
+    .about-content {
+      max-width: 760px;
+      padding-top: 10px;
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.65;
+    }
+
+    .about-content p {
+      margin: 0;
+    }
+
+    .about-content p + p {
+      margin-top: 6px;
+    }
+
+    .about-content strong {
+      color: var(--text-2);
+    }
+
+    .app-footer {
+      width: min(1240px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 0 0 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .footer-brand {
+      color: var(--text-2);
+      font-weight: 650;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      max-width: calc(100% - 36px);
+      padding: 9px 9px 9px 14px;
+      border-radius: 9px;
+      background: var(--ink);
+      color: var(--bg);
+      box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.5);
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      transform: translate(-50%, 8px);
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+
+    .toast[hidden] {
+      display: none;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .toast button {
+      min-height: 29px;
+      padding: 0 9px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      color: inherit;
+      font-size: 12.5px;
+      font-weight: 650;
+    }
+
+    .toast button:hover {
+      background: rgba(255, 255, 255, 0.17);
+    }
+
+    @keyframes enter {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 1120px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+
+      .count-panel {
+        grid-column: 1 / -1;
+      }
+
+      .control-panel {
+        grid-template-columns: minmax(250px, 0.7fr) minmax(0, 1.3fr);
+        gap: 26px;
+      }
+    }
+
+    @media (max-width: 980px) {
+      .control-panel {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+
+      .control-intro p {
+        max-width: none;
+      }
+
+      .control-stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .control-stat {
+        border-bottom: 1px solid var(--border);
+      }
+
+      .control-stat:nth-child(3n) {
+        border-right: 0;
+      }
+
+      .control-stat:nth-last-child(-n + 2) {
+        border-bottom: 0;
+      }
+
+      .control-stat.is-diff {
+        grid-column: span 2;
+        border-right: 0;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .header-inner,
+      .page,
+      .app-footer {
+        width: min(100% - 28px, 1240px);
+      }
+
+      .header-inner {
+        min-height: 64px;
+      }
+
+      .local-note {
+        display: none;
+      }
+
+      .icon-button {
+        width: 44px;
+        height: 44px;
+      }
+
+      .page {
+        padding-top: 24px;
+      }
+
+      .page-head {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 16px;
+        margin-bottom: 18px;
+      }
+
+      .page-total {
+        width: 100%;
+        min-width: 0;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 13px 0 0;
+        border-top: 1px solid var(--border);
+        border-left: 0;
+        text-align: left;
+      }
+
+      .page-total strong {
+        margin: 0;
+        font-size: 1.85rem;
+      }
+
+      .page-total small {
+        display: none;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .count-panel {
+        grid-column: auto;
+      }
+
+      .count-groups {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+
+      .denom-row {
+        min-height: 52px;
+      }
+
+      .stepper {
+        height: 46px;
+      }
+
+      .qty-btn {
+        width: 38px;
+        height: 44px;
+      }
+
+      .qty-input {
+        width: 40px;
+        height: 44px;
+      }
+
+      .reset-button {
+        min-height: 44px;
+        padding: 0 12px;
+      }
+
+      .about summary {
+        min-height: 44px;
+      }
+
+      .panel {
+        padding: 18px;
+      }
+
+      .control-panel {
+        padding: 18px;
+      }
+
+      .result-empty {
+        min-height: 88px;
+      }
+
+      .app-footer {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 4px;
+        padding-bottom: 24px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .page-lead {
+        font-size: 15px;
+      }
+
+      .control-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .control-stat:nth-child(3n) {
+        border-right: 1px solid var(--border);
+      }
+
+      .control-stat:nth-child(2n) {
+        border-right: 0;
+      }
+
+      .control-stat:nth-last-child(-n + 2) {
+        border-bottom: 1px solid var(--border);
+      }
+
+      .control-stat:nth-last-child(-n + 1) {
+        border-bottom: 0;
+      }
+
+      .control-stat.is-diff {
+        grid-column: span 2;
+        border-bottom: 0;
+      }
+
+      .control-stat small {
+        display: none;
+      }
+
+      .denom-row {
+        grid-template-columns: 38px minmax(0, 1fr) auto;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    @media print {
+      .app-header,
+      .page-head,
+      .count-panel,
+      .control-panel,
+      .about,
+      .app-footer,
+      .toast,
+      .icon-button {
+        display: none !important;
+      }
+
+      body {
+        background: #fff;
+      }
+
+      .page {
+        width: 100%;
+        padding: 0;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .panel {
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <a class="brand" href="#" aria-label="Caisse claire, revenir en haut">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="6" width="18" height="13" rx="3"></rect>
+            <path d="M3 10h18"></path>
+            <circle cx="12" cy="14.5" r="2.4"></circle>
+          </svg>
+        </span>
+        <span class="brand-name">Caisse claire</span>
+      </a>
+
+      <div class="header-actions">
+        <span class="local-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="10" width="16" height="10" rx="2"></rect>
+            <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+          </svg>
+          Enregistré sur cet appareil
+        </span>
+        <button class="icon-button" id="theme-toggle" type="button" aria-label="Activer le thème sombre" title="Activer le thème sombre">
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"></path>
+          </svg>
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page" id="main" tabindex="-1">
+    <section class="page-head" aria-labelledby="page-title">
+      <div>
+        <p class="page-kicker">Caisse du jour</p>
+        <h1 id="page-title">Comptage de caisse</h1>
+        <p class="page-lead">Saisissez les coupures présentes. Le fond de caisse reste à 100 € ; le reste part dans le prélèvement.</p>
+      </div>
+      <div class="page-total" aria-live="polite">
+        <span class="page-total-label">Total compté</span>
+        <strong id="total-count">0,00 €</strong>
+        <small id="total-items">Aucune coupure saisie</small>
+      </div>
+    </section>
+
+    <section class="workspace" aria-label="Comptage et répartition">
+      <article class="panel count-panel" aria-labelledby="count-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="count-title">Ce que contient la caisse</h2>
+            <p>Indiquez la quantité de chaque pièce et billet.</p>
+          </div>
+        </div>
+
+        <div class="count-groups">
+          <section class="count-group" aria-labelledby="coins-title">
+            <div class="group-head">
+              <h3 id="coins-title">Pièces</h3>
+              <span class="group-total">Total&nbsp;: <strong id="coin-total">0,00 €</strong></span>
+            </div>
+            <div class="denom-list" id="coin-grid"></div>
+          </section>
+
+          <section class="count-group" aria-labelledby="bills-title">
+            <div class="group-head">
+              <h3 id="bills-title">Billets</h3>
+              <span class="group-total">Total&nbsp;: <strong id="bill-total">0,00 €</strong></span>
+            </div>
+            <div class="denom-list" id="bill-grid"></div>
+          </section>
+        </div>
+
+        <div class="panel-foot">
+          <button class="reset-button" id="reset-button" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            Tout effacer
+          </button>
+          <p class="panel-foot-note">Calcul automatique</p>
+        </div>
+      </article>
+
+      <article class="panel result-panel fund-panel" aria-labelledby="fund-title">
+        <div class="result-head">
+          <h2 id="fund-title">Fond de caisse</h2>
+          <span class="tag">À conserver</span>
+        </div>
+        <p class="result-note">Objectif&nbsp;: 100,00 €</p>
+        <div class="result-amount-line">
+          <strong class="result-amount is-empty" id="fund-amount">—</strong>
+        </div>
+        <div class="breakdown" id="fund-breakdown" aria-live="polite"></div>
+        <div class="result-total">
+          <span>Total conservé</span>
+          <strong id="fund-total">—</strong>
+        </div>
+      </article>
+
+      <article class="panel result-panel withdraw-panel" aria-labelledby="withdraw-title">
+        <div class="result-head">
+          <h2 id="withdraw-title">Prélèvement</h2>
+          <span class="tag">À sortir</span>
+        </div>
+        <p class="result-note">Le reste au-dessus du fond de caisse.</p>
+        <div class="result-amount-line">
+          <strong class="result-amount is-empty" id="withdraw-amount">—</strong>
+        </div>
+        <div class="breakdown" id="withdraw-breakdown" aria-live="polite"></div>
+        <div class="result-total">
+          <span>Total prélevé</span>
+          <strong id="withdraw-total">—</strong>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel control-panel" aria-labelledby="control-title">
+      <div class="control-intro">
+        <h2 id="control-title">Contrôle de caisse</h2>
+        <p>Le ticket indique les encaissements du jour. Il ne comprend pas le fond de caisse.</p>
+
+        <label class="field-label" for="ticket-input">Encaissements du jour (ticket)</label>
+        <div class="money-input">
+          <input id="ticket-input" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-describedby="ticket-hint">
+          <span class="money-currency" aria-hidden="true">€</span>
+        </div>
+        <p class="field-help" id="ticket-hint">Montant hors fond de caisse. L'application ajoute les 100 € conservés.</p>
+      </div>
+
+      <div class="control-result">
+        <div class="control-stats">
+          <div class="control-stat">
+            <span>Ticket</span>
+            <strong id="check-ticket">—</strong>
+            <small>hors fond</small>
+          </div>
+          <div class="control-stat">
+            <span>Fond de caisse</span>
+            <strong>100,00 €</strong>
+            <small>conservé</small>
+          </div>
+          <div class="control-stat is-expected">
+            <span>Total attendu</span>
+            <strong id="check-expected">—</strong>
+            <small>ticket + fond</small>
+          </div>
+          <div class="control-stat">
+            <span>Total compté</span>
+            <strong id="check-actual">0,00 €</strong>
+            <small>votre caisse</small>
+          </div>
+          <div class="control-stat is-diff">
+            <span>Écart</span>
+            <strong id="check-diff">—</strong>
+            <small>compté − attendu</small>
+          </div>
+        </div>
+
+        <div class="calc-status" id="discrepancy" aria-live="polite">
+          <div>
+            <strong id="discrepancy-title">Ticket non renseigné</strong>
+            <span id="discrepancy-text">Entrez les encaissements du jour pour comparer.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <details class="about">
+      <summary>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14"></path>
+        </svg>
+        Comment le fond de caisse est-il composé ?
+      </summary>
+      <div class="about-content">
+        <p>L'application sélectionne exactement <strong>100 €</strong> parmi les coupures saisies. Elle utilise d'abord les pièces disponibles, puis les billets de 5 € et de 10 €. Les grosses coupures ne servent qu'en dernier recours.</p>
+        <p>Le reste constitue le prélèvement. Si les coupures présentes ne permettent pas de former exactement 100 €, l'application le signale plutôt que de proposer une répartition approximative.</p>
+        <p>Pour le contrôle, le total attendu en caisse est le ticket de la journée plus les 100 € du fond de caisse.</p>
+      </div>
+    </details>
+  </main>
+
+  <footer class="app-footer">
+    <span class="footer-brand">Caisse claire</span>
+    <span>Sans compte · Aucune donnée envoyée · Fonctionne hors ligne</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-message"></span>
+    <button id="toast-action" type="button" hidden>Annuler</button>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var TARGET = 10000;
+      var MAX_QTY = 9999;
+      var STORAGE_KEY = 'caisse-claire-v1';
+      var money = new Intl.NumberFormat('fr-FR', {
+        style: 'currency',
+        currency: 'EUR',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+      var decimal = new Intl.NumberFormat('fr-FR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+
+      var DENOMS = [
+        { id: 'c1', value: 1, kind: 'coin', label: '1 c', aria: 'pièce de 1 centime', weight: 10000000 },
+        { id: 'c2', value: 2, kind: 'coin', label: '2 c', aria: 'pièce de 2 centimes', weight: 10000001 },
+        { id: 'c5', value: 5, kind: 'coin', label: '5 c', aria: 'pièce de 5 centimes', weight: 10000002 },
+        { id: 'c10', value: 10, kind: 'coin', label: '10 c', aria: 'pièce de 10 centimes', weight: 10000003 },
+        { id: 'c20', value: 20, kind: 'coin', label: '20 c', aria: 'pièce de 20 centimes', weight: 10000004 },
+        { id: 'c50', value: 50, kind: 'coin', label: '50 c', aria: 'pièce de 50 centimes', weight: 10000005 },
+        { id: 'c100', value: 100, kind: 'coin', label: '1 €', aria: 'pièce de 1 euro', weight: 10000006 },
+        { id: 'c200', value: 200, kind: 'coin', label: '2 €', aria: 'pièce de 2 euros', weight: 10000007 },
+        { id: 'b5', value: 500, kind: 'bill', label: '5 €', aria: 'billet de 5 euros', weight: 5000000 },
+        { id: 'b10', value: 1000, kind: 'bill', label: '10 €', aria: 'billet de 10 euros', weight: 4000000 },
+        { id: 'b20', value: 2000, kind: 'bill', label: '20 €', aria: 'billet de 20 euros', weight: 3000000 },
+        { id: 'b50', value: 5000, kind: 'bill', label: '50 €', aria: 'billet de 50 euros', weight: 2000000 },
+        { id: 'b100', value: 10000, kind: 'bill', label: '100 €', aria: 'billet de 100 euros', weight: 1000000 },
+        { id: 'b200', value: 20000, kind: 'bill', label: '200 €', aria: 'billet de 200 euros', weight: 500000 },
+        { id: 'b500', value: 50000, kind: 'bill', label: '500 €', aria: 'billet de 500 euros', weight: 100000 }
+      ];
+
+      var state = {
+        counts: {},
+        expectedRaw: '',
+        theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
+      };
+
+      DENOMS.forEach(function (denom) { state.counts[denom.id] = 0; });
+
+      var els = {
+        coinGrid: document.getElementById('coin-grid'),
+        billGrid: document.getElementById('bill-grid'),
+        coinTotal: document.getElementById('coin-total'),
+        billTotal: document.getElementById('bill-total'),
+        totalCount: document.getElementById('total-count'),
+        totalItems: document.getElementById('total-items'),
+        resetButton: document.getElementById('reset-button'),
+        themeToggle: document.getElementById('theme-toggle'),
+        themeColor: document.querySelector('meta[name="theme-color"]'),
+        fundAmount: document.getElementById('fund-amount'),
+        fundBreakdown: document.getElementById('fund-breakdown'),
+        fundTotal: document.getElementById('fund-total'),
+        withdrawAmount: document.getElementById('withdraw-amount'),
+        withdrawBreakdown: document.getElementById('withdraw-breakdown'),
+        withdrawTotal: document.getElementById('withdraw-total'),
+        ticketInput: document.getElementById('ticket-input'),
+        checkTicket: document.getElementById('check-ticket'),
+        checkExpected: document.getElementById('check-expected'),
+        checkActual: document.getElementById('check-actual'),
+        checkDiff: document.getElementById('check-diff'),
+        discrepancy: document.getElementById('discrepancy'),
+        discrepancyTitle: document.getElementById('discrepancy-title'),
+        discrepancyText: document.getElementById('discrepancy-text'),
+        toast: document.getElementById('toast'),
+        toastMessage: document.getElementById('toast-message'),
+        toastAction: document.getElementById('toast-action')
+      };
+
+      var inputById = {};
+      var lineTotalById = {};
+      var rowById = {};
+      var toastTimer = null;
+      var toastHideTimer = null;
+      var toastCallback = null;
+      var saveTimer = null;
+      var renderFrame = null;
+
+      function formatMoney(cents) {
+        return money.format(cents / 100);
+      }
+
+      function formatDecimal(cents) {
+        return decimal.format(cents / 100);
+      }
+
+      function totalCents(counts) {
+        return DENOMS.reduce(function (sum, denom) {
+          return sum + denom.value * (counts[denom.id] || 0);
+        }, 0);
+      }
+
+      function totalItems(counts) {
+        return DENOMS.reduce(function (sum, denom) {
+          return sum + (counts[denom.id] || 0);
+        }, 0);
+      }
+
+      function clampQuantity(value) {
+        var number = Number(value);
+        if (!Number.isFinite(number) || number < 0) return 0;
+        return Math.min(MAX_QTY, Math.floor(number));
+      }
+
+      function parseMoney(raw) {
+        if (!raw) return null;
+        var cleaned = String(raw)
+          .replace(/[€\s\u00A0\u202F]/g, '')
+          .replace(',', '.');
+        if (!cleaned) return null;
+        if (!/^\d+(\.\d{0,2})?$/.test(cleaned)) return null;
+        var value = Number(cleaned);
+        if (!Number.isFinite(value) || value < 0) return null;
+        return Math.round(value * 100);
+      }
+
+      function makeDenomRow(denom) {
+        var row = document.createElement('div');
+        row.className = 'denom-row';
+        row.dataset.id = denom.id;
+
+        var badge = document.createElement('span');
+        badge.className = 'denom-badge ' + denom.kind;
+        badge.textContent = denom.label;
+        badge.setAttribute('aria-hidden', 'true');
+
+        var stepper = document.createElement('div');
+        stepper.className = 'stepper';
+
+        var minus = document.createElement('button');
+        minus.type = 'button';
+        minus.className = 'qty-btn';
+        minus.setAttribute('aria-label', 'Retirer une ' + denom.aria);
+        minus.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg>';
+        minus.addEventListener('click', function () {
+          setCount(denom.id, state.counts[denom.id] - 1, true);
+        });
+
+        var input = document.createElement('input');
+        input.type = 'text';
+        input.inputMode = 'numeric';
+        input.pattern = '[0-9]*';
+        input.maxLength = 4;
+        input.className = 'qty-input';
+        input.placeholder = '0';
+        input.autocomplete = 'off';
+        input.setAttribute('aria-label', 'Quantité — ' + denom.aria);
+        input.addEventListener('input', function () {
+          var digits = input.value.replace(/\D/g, '').slice(0, 4);
+          if (digits !== input.value) input.value = digits;
+          var quantity = clampQuantity(digits);
+          state.counts[denom.id] = quantity;
+          scheduleRender();
+          scheduleSave();
+        });
+        input.addEventListener('focus', function () {
+          input.select();
+        });
+        input.addEventListener('blur', function () {
+          input.value = state.counts[denom.id] ? String(state.counts[denom.id]) : '';
+        });
+        input.addEventListener('keydown', function (event) {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            input.blur();
+          }
+        });
+
+        var plus = document.createElement('button');
+        plus.type = 'button';
+        plus.className = 'qty-btn';
+        plus.setAttribute('aria-label', 'Ajouter une ' + denom.aria);
+        plus.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>';
+        plus.addEventListener('click', function () {
+          setCount(denom.id, state.counts[denom.id] + 1, true);
+        });
+
+        stepper.appendChild(minus);
+        stepper.appendChild(input);
+        stepper.appendChild(plus);
+
+        var lineTotal = document.createElement('span');
+        lineTotal.className = 'line-total';
+        lineTotal.textContent = formatMoney(0);
+
+        row.appendChild(badge);
+        row.appendChild(stepper);
+        row.appendChild(lineTotal);
+
+        inputById[denom.id] = input;
+        lineTotalById[denom.id] = lineTotal;
+        rowById[denom.id] = row;
+
+        return row;
+      }
+
+      function buildRows() {
+        DENOMS.forEach(function (denom) {
+          var row = makeDenomRow(denom);
+          if (denom.kind === 'coin') {
+            els.coinGrid.appendChild(row);
+          } else {
+            els.billGrid.appendChild(row);
+          }
+        });
+      }
+
+      function setCount(id, value, syncInput) {
+        var quantity = clampQuantity(value);
+        state.counts[id] = quantity;
+        if (syncInput && inputById[id]) {
+          inputById[id].value = quantity ? String(quantity) : '';
+        }
+        renderNow();
+        scheduleSave();
+      }
+
+      function updateThemeUi() {
+        var dark = state.theme === 'dark';
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        els.themeToggle.setAttribute('aria-label', dark ? 'Activer le thème clair' : 'Activer le thème sombre');
+        els.themeToggle.title = dark ? 'Activer le thème clair' : 'Activer le thème sombre';
+        if (els.themeColor) {
+          els.themeColor.setAttribute('content', dark ? '#0f1411' : '#f4f1e9');
+        }
+      }
+
+      function chooseKeep(counts) {
+        var total = totalCents(counts);
+        var keep = {};
+        DENOMS.forEach(function (denom) { keep[denom.id] = 0; });
+
+        if (total < TARGET) {
+          return { status: 'short', keep: keep, total: total };
+        }
+
+        if (total === TARGET) {
+          DENOMS.forEach(function (denom) { keep[denom.id] = counts[denom.id] || 0; });
+          return { status: 'ok', keep: keep, total: total };
+        }
+
+        var size = TARGET + 1;
+        var previous = new Float64Array(size);
+        previous.fill(-Infinity);
+        previous[0] = 0;
+
+        var takeByDenom = [];
+
+        for (var d = 0; d < DENOMS.length; d += 1) {
+          var denom = DENOMS[d];
+          var value = denom.value;
+          var maxCount = Math.min(counts[denom.id] || 0, Math.floor(TARGET / value));
+          var weight = denom.weight;
+          var next = new Float64Array(size);
+          next.fill(-Infinity);
+          var take = new Uint16Array(size);
+
+          if (maxCount > 0) {
+            for (var residue = 0; residue < value; residue += 1) {
+              var queue = [];
+              var head = 0;
+
+              for (var m = 0; residue + m * value <= TARGET; m += 1) {
+                var sum = residue + m * value;
+                var previousScore = previous[sum];
+
+                if (previousScore !== -Infinity) {
+                  var priority = previousScore - m * value * weight;
+                  while (queue.length > head && queue[queue.length - 1].priority <= priority) {
+                    queue.pop();
+                  }
+                  queue.push({ m: m, priority: priority });
+                }
+
+                while (queue.length > head && queue[head].m < m - maxCount) {
+                  head += 1;
+                }
+
+                if (queue.length > head) {
+                  var best = queue[head];
+                  next[sum] = best.priority + m * value * weight;
+                  take[sum] = m - best.m;
+                }
+              }
+            }
+          } else {
+            next.set(previous);
+          }
+
+          previous = next;
+          takeByDenom.push(take);
+        }
+
+        if (previous[TARGET] === -Infinity) {
+          return { status: 'impossible', keep: keep, total: total };
+        }
+
+        var remaining = TARGET;
+        for (var index = DENOMS.length - 1; index >= 0; index -= 1) {
+          var denom = DENOMS[index];
+          var quantity = takeByDenom[index][remaining] || 0;
+          keep[denom.id] = quantity;
+          remaining -= quantity * denom.value;
+        }
+
+        return { status: 'ok', keep: keep, total: total };
+      }
+
+      function makeEmptyState(message, warning) {
+        var empty = document.createElement('div');
+        empty.className = 'result-empty' + (warning ? ' is-warning' : '');
+        empty.textContent = message;
+        return empty;
+      }
+
+      function renderBreakdown(container, counts, message, warning) {
+        container.textContent = '';
+        var rows = DENOMS.filter(function (denom) {
+          return (counts[denom.id] || 0) > 0;
+        });
+
+        if (!rows.length) {
+          container.appendChild(makeEmptyState(message, warning));
+          return;
+        }
+
+        rows.forEach(function (denom) {
+          var quantity = counts[denom.id];
+          var row = document.createElement('div');
+          row.className = 'breakdown-row';
+
+          var badge = document.createElement('span');
+          badge.className = 'mini-badge ' + denom.kind;
+          badge.textContent = denom.label;
+
+          var multiplier = document.createElement('span');
+          multiplier.className = 'breakdown-mult';
+          multiplier.textContent = '× ' + quantity;
+
+          var amount = document.createElement('span');
+          amount.className = 'breakdown-value';
+          amount.textContent = formatMoney(quantity * denom.value);
+
+          row.appendChild(badge);
+          row.appendChild(multiplier);
+          row.appendChild(amount);
+          container.appendChild(row);
+        });
+      }
+
+      function updateDiscrepancy() {
+        var actual = totalCents(state.counts);
+        var items = totalItems(state.counts);
+        var ticket = parseMoney(state.expectedRaw);
+        var expected = ticket !== null ? TARGET + ticket : null;
+        var rawHasValue = state.expectedRaw.trim().length > 0;
+
+        els.checkTicket.textContent = ticket !== null ? formatMoney(ticket) : '—';
+        els.checkExpected.textContent = expected !== null ? formatMoney(expected) : '—';
+        els.checkActual.textContent = formatMoney(actual);
+        els.checkDiff.textContent = '—';
+        els.checkDiff.className = '';
+        els.ticketInput.classList.toggle('is-invalid', rawHasValue && ticket === null);
+        els.discrepancy.className = 'calc-status';
+
+        if (rawHasValue && ticket === null) {
+          els.discrepancyTitle.textContent = 'Montant invalide';
+          els.discrepancyText.textContent = 'Utilisez un montant positif, avec au maximum deux décimales.';
+          return;
+        }
+
+        if (ticket === null) {
+          els.discrepancyTitle.textContent = 'Ticket non renseigné';
+          els.discrepancyText.textContent = 'Entrez les encaissements du jour pour comparer.';
+          return;
+        }
+
+        if (items === 0) {
+          els.discrepancyTitle.textContent = 'Comptage vide';
+          els.discrepancyText.textContent = 'Saisissez les coupures présentes pour lancer la comparaison.';
+          return;
+        }
+
+        var difference = actual - expected;
+        if (difference === 0) {
+          els.checkDiff.textContent = formatMoney(0);
+          els.checkDiff.className = 'is-zero';
+          els.discrepancy.className = 'calc-status ok';
+          els.discrepancyTitle.textContent = 'Caisse juste';
+          els.discrepancyText.textContent = 'Le comptage correspond au ticket et au fond de caisse.';
+          return;
+        }
+
+        if (difference > 0) {
+          els.checkDiff.textContent = '+' + formatMoney(difference);
+          els.checkDiff.className = 'is-positive';
+          els.discrepancy.className = 'calc-status warning';
+          els.discrepancyTitle.textContent = 'Excédent de ' + formatMoney(difference);
+          els.discrepancyText.textContent = 'Le comptage dépasse le total attendu. Vérifiez les quantités ; sinon, il s’agit d’une erreur de caisse.';
+          return;
+        }
+
+        els.checkDiff.textContent = '−' + formatMoney(Math.abs(difference));
+        els.checkDiff.className = 'is-negative';
+        els.discrepancy.className = 'calc-status danger';
+        els.discrepancyTitle.textContent = 'Manque de ' + formatMoney(Math.abs(difference));
+        els.discrepancyText.textContent = 'Le comptage est inférieur au total attendu. Vérifiez les quantités ; sinon, il s’agit d’une erreur de caisse.';
+      }
+
+      function renderNow() {
+        if (renderFrame) {
+          cancelAnimationFrame(renderFrame);
+          renderFrame = null;
+        }
+
+        var total = totalCents(state.counts);
+        var items = totalItems(state.counts);
+        var coinTotal = DENOMS.filter(function (denom) { return denom.kind === 'coin'; }).reduce(function (sum, denom) {
+          return sum + denom.value * (state.counts[denom.id] || 0);
+        }, 0);
+        var billTotal = total - coinTotal;
+
+        els.totalCount.textContent = formatMoney(total);
+        els.totalItems.textContent = items === 0
+          ? 'Aucune coupure saisie'
+          : items + (items > 1 ? ' pièces et billets' : ' pièce ou billet');
+        els.coinTotal.textContent = formatMoney(coinTotal);
+        els.billTotal.textContent = formatMoney(billTotal);
+
+        DENOMS.forEach(function (denom) {
+          var quantity = state.counts[denom.id] || 0;
+          var lineTotal = quantity * denom.value;
+          if (lineTotalById[denom.id]) lineTotalById[denom.id].textContent = formatMoney(lineTotal);
+          if (rowById[denom.id]) rowById[denom.id].classList.toggle('has-value', quantity > 0);
+          var input = inputById[denom.id];
+          if (input && document.activeElement !== input) {
+            var nextValue = quantity ? String(quantity) : '';
+            if (input.value !== nextValue) input.value = nextValue;
+          }
+        });
+
+        var hasContents = items > 0 || state.expectedRaw.trim().length > 0;
+        els.resetButton.disabled = !hasContents;
+
+        var allocation = chooseKeep(state.counts);
+        var canAllocate = allocation.status === 'ok';
+        var fundTotal = 0;
+        var withdrawalTotal = 0;
+
+        if (canAllocate) {
+          DENOMS.forEach(function (denom) {
+            fundTotal += allocation.keep[denom.id] * denom.value;
+            withdrawalTotal += (state.counts[denom.id] - allocation.keep[denom.id]) * denom.value;
+          });
+
+          els.fundAmount.textContent = formatMoney(fundTotal);
+          els.fundAmount.classList.remove('is-empty');
+          els.fundTotal.textContent = formatMoney(fundTotal);
+          renderBreakdown(els.fundBreakdown, allocation.keep, '');
+
+          els.withdrawAmount.textContent = formatMoney(withdrawalTotal);
+          els.withdrawAmount.classList.remove('is-empty');
+          els.withdrawTotal.textContent = formatMoney(withdrawalTotal);
+          if (withdrawalTotal === 0) {
+            renderBreakdown(els.withdrawBreakdown, {}, 'Rien à prélever : la caisse contient exactement 100 €.');
+          } else {
+            renderBreakdown(els.withdrawBreakdown, DENOMS.reduce(function (result, denom) {
+              result[denom.id] = state.counts[denom.id] - allocation.keep[denom.id];
+              return result;
+            }, {}), '');
+          }
+        } else {
+          els.fundAmount.textContent = '—';
+          els.fundAmount.classList.add('is-empty');
+          els.fundTotal.textContent = '—';
+          els.withdrawAmount.textContent = '—';
+          els.withdrawAmount.classList.add('is-empty');
+          els.withdrawTotal.textContent = '—';
+
+          var fundMessage;
+          if (total === 0) {
+            fundMessage = 'Saisissez votre caisse pour composer le fond de caisse.';
+          } else if (allocation.status === 'short') {
+            fundMessage = 'La caisse contient moins de 100 €. Le fond de caisse ne peut pas encore être constitué.';
+          } else {
+            fundMessage = 'Impossible de former exactement 100 € avec ces coupures. Vérifiez votre comptage.';
+          }
+
+          renderBreakdown(els.fundBreakdown, {}, fundMessage, total > 0);
+          renderBreakdown(els.withdrawBreakdown, {}, total === 0
+            ? 'Le prélèvement apparaîtra après le comptage.'
+            : 'Le prélèvement sera calculé dès qu’un fond de caisse de 100 € sera possible.', total > 0);
+        }
+
+        updateDiscrepancy();
+      }
+
+      function scheduleRender() {
+        if (renderFrame) return;
+        renderFrame = requestAnimationFrame(function () {
+          renderFrame = null;
+          renderNow();
+        });
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            counts: state.counts,
+            expectedRaw: state.expectedRaw,
+            theme: state.theme
+          }));
+        } catch (error) {}
+      }
+
+      function scheduleSave() {
+        if (saveTimer) clearTimeout(saveTimer);
+        saveTimer = setTimeout(function () {
+          saveTimer = null;
+          saveState();
+        }, 220);
+      }
+
+      function loadState() {
+        try {
+          var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+          if (saved && saved.counts && typeof saved.counts === 'object') {
+            DENOMS.forEach(function (denom) {
+              state.counts[denom.id] = clampQuantity(saved.counts[denom.id]);
+            });
+          }
+          if (saved && typeof saved.expectedRaw === 'string') {
+            state.expectedRaw = saved.expectedRaw.slice(0, 16);
+          }
+          state.theme = saved && saved.theme === 'dark' ? 'dark' : 'light';
+        } catch (error) {}
+      }
+
+      function hideToast() {
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+          toastTimer = null;
+        }
+        els.toast.classList.remove('is-visible');
+        if (toastHideTimer) clearTimeout(toastHideTimer);
+        toastHideTimer = setTimeout(function () {
+          if (!els.toast.classList.contains('is-visible')) els.toast.hidden = true;
+        }, 170);
+        toastCallback = null;
+      }
+
+      function showToast(message, actionLabel, callback) {
+        if (toastTimer) clearTimeout(toastTimer);
+        if (toastHideTimer) {
+          clearTimeout(toastHideTimer);
+          toastHideTimer = null;
+        }
+        els.toastMessage.textContent = message;
+        toastCallback = callback || null;
+
+        if (actionLabel) {
+          els.toastAction.hidden = false;
+          els.toastAction.textContent = actionLabel;
+        } else {
+          els.toastAction.hidden = true;
+        }
+
+        els.toast.hidden = false;
+        requestAnimationFrame(function () {
+          els.toast.classList.add('is-visible');
+        });
+
+        toastTimer = setTimeout(function () {
+          hideToast();
+        }, 7000);
+      }
+
+      function resetAll() {
+        var previous = {
+          counts: {},
+          expectedRaw: state.expectedRaw
+        };
+        DENOMS.forEach(function (denom) {
+          previous.counts[denom.id] = state.counts[denom.id] || 0;
+          state.counts[denom.id] = 0;
+          if (inputById[denom.id]) inputById[denom.id].value = '';
+        });
+        state.expectedRaw = '';
+        els.ticketInput.value = '';
+        renderNow();
+        saveState();
+
+        showToast('Comptage et ticket effacés.', 'Annuler', function () {
+          DENOMS.forEach(function (denom) {
+            state.counts[denom.id] = previous.counts[denom.id];
+            if (inputById[denom.id]) inputById[denom.id].value = previous.counts[denom.id] ? String(previous.counts[denom.id]) : '';
+          });
+          state.expectedRaw = previous.expectedRaw;
+          els.ticketInput.value = previous.expectedRaw;
+          renderNow();
+          saveState();
+        });
+      }
+
+      buildRows();
+      loadState();
+      updateThemeUi();
+
+      els.ticketInput.value = state.expectedRaw;
+      els.ticketInput.addEventListener('input', function () {
+        state.expectedRaw = els.ticketInput.value.slice(0, 16);
+        renderNow();
+        scheduleSave();
+      });
+      els.ticketInput.addEventListener('focus', function () {
+        els.ticketInput.select();
+      });
+      els.ticketInput.addEventListener('blur', function () {
+        var parsed = parseMoney(state.expectedRaw);
+        if (parsed !== null) {
+          state.expectedRaw = formatDecimal(parsed);
+          els.ticketInput.value = state.expectedRaw;
+          saveState();
+        }
+        renderNow();
+      });
+      els.ticketInput.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          els.ticketInput.blur();
+        }
+        if (event.key === 'Escape') {
+          els.ticketInput.value = '';
+          state.expectedRaw = '';
+          renderNow();
+          scheduleSave();
+        }
+      });
+
+      els.themeToggle.addEventListener('click', function () {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        updateThemeUi();
+        saveState();
+      });
+
+      els.resetButton.addEventListener('click', resetAll);
+
+      els.toastAction.addEventListener('click', function () {
+        var callback = toastCallback;
+        hideToast();
+        if (callback) callback();
+      });
+
+      els.toast.addEventListener('mouseenter', function () {
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+          toastTimer = null;
+        }
+      });
+
+      els.toast.addEventListener('mouseleave', function () {
+        if (!els.toast.hidden) {
+          toastTimer = setTimeout(function () {
+            hideToast();
+          }, 2400);
+        }
+      });
+
+      window.addEventListener('beforeunload', function () {
+        if (saveTimer) {
+          clearTimeout(saveTimer);
+          saveTimer = null;
+        }
+        saveState();
+      });
+
+      renderNow();
+    })();
+  </script>
+</body>
+</html>

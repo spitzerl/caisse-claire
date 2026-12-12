@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  docker:
+    name: Build and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate Compose file
+        run: docker compose config --quiet
+
+      - name: Build image
+        run: docker build --tag caisse-claire:ci .
+
+      - name: Run container
+        run: |
+          docker run --detach \
+            --name caisse-ci \
+            --publish 8080:8080 \
+            --read-only \
+            --tmpfs /tmp:size=8m \
+            --tmpfs /var/cache/nginx:size=16m \
+            --tmpfs /var/run:size=1m \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            caisse-claire:ci
+
+      - name: Smoke test
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error http://127.0.0.1:8080/ >/tmp/caisse.html; then
+              break
+            fi
+            sleep 1
+          done
+
+          grep --quiet "Comptage de caisse" /tmp/caisse.html
+          test "$(docker inspect --format '{{.State.Health.Status}}' caisse-ci)" = "healthy"
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker logs caisse-ci
+
+      - name: Stop container
+        if: always()
+        run: docker rm --force caisse-ci || true
